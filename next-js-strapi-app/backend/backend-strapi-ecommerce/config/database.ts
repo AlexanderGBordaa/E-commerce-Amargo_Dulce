@@ -1,12 +1,13 @@
 // Strapi Database Configuration
-// Supports: PostgreSQL (production) or SQLite (local development)
+// Supports: PostgreSQL (production/Railway) or SQLite (local development)
 
 export default ({ env }) => {
-  // Determine which database to use
-  const dbClient = env('DATABASE_CLIENT', 'postgres');
+  // For Railway: Variables are auto-injected
+  // For local: Use DATABASE_CLIENT=postgres or DATABASE_CLIENT=sqlite
+  
+  const client = env('DATABASE_CLIENT', 'postgres');
 
-  if (dbClient === 'sqlite') {
-    // SQLite configuration for local development
+  if (client === 'sqlite') {
     return {
       connection: {
         client: 'sqlite',
@@ -18,25 +19,25 @@ export default ({ env }) => {
     };
   }
 
-  // PostgreSQL configuration (default for production)
-  return {
+  // PostgreSQL configuration
+  const pgConnection = {
+    client: 'postgres',
     connection: {
-      client: 'postgres',
-      connection: {
-        host: env('PGHOST'),
-        port: env.int('PGPORT', 5432),
-        database: env('PGDATABASE'),
-        user: env('PGUSER'),
-        password: env('PGPASSWORD'),
-        ssl: env.bool('DATABASE_SSL', false) ? { rejectUnauthorized: false } : false,
-      },
-      pool: {
-        min: 2,
-        max: 20,
-        acquireTimeoutMillis: 30000,
-        idleTimeoutMillis: 30000,
-      },
-      acquireConnectionTimeout: 60000,
+      host: env('PGHOST', 'localhost'),
+      port: env.int('PGPORT', 5432),
+      database: env('PGDATABASE', 'railway'),
+      user: env('PGUSER', 'postgres'),
+      password: env('PGPASSWORD', 'password'),
+      ssl: env.bool('DATABASE_SSL', process.env.NODE_ENV === 'production'),
     },
+    pool: {
+      min: env.int('DB_POOL_MIN', 2),
+      max: env.int('DB_POOL_MAX', 20),
+      acquireTimeoutMillis: 30000,
+      idleTimeoutMillis: 30000,
+    },
+    acquireConnectionTimeout: 60000,
   };
+
+  return { connection: pgConnection };
 };
